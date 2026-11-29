@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat dengan Nana Ai</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bar:#111; --bar-text:#e8e8e8; --bg:#f7f8fc; --panel:#fff; --text:#1d1d24; --muted:#7b7f8c;
+  --line:#e3e5ec; --purple:#7e57c2; --amber:#e8a317; --me:#7e57c2; --me-text:#fff;
+  --bot:#fff; --bot-text:#1d1d24; --pill:#e9eaef; --red:#ef4444; --shadow:0 8px 24px rgba(30,20,60,.14);
+}
+:root[data-theme="dark"]{
+  --bg:#14141a; --panel:#1d1d26; --text:#ececf3; --muted:#9a9db0; --line:#2e2e3a;
+  --bot:#262633; --bot-text:#ececf3; --pill:#2a2a36; --shadow:0 8px 24px rgba(0,0,0,.5);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --bg:#14141a; --panel:#1d1d26; --text:#ececf3; --muted:#9a9db0; --line:#2e2e3a;
+    --bot:#262633; --bot-text:#ececf3; --pill:#2a2a36; --shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;justify-content:center}
+.app{width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+
+.profile{background:var(--panel);padding:calc(22px + env(safe-area-inset-top,0px)) 18px 16px;border-bottom:1px solid var(--line)}
+.avatar{width:62px;height:62px;border-radius:50%;border:2.5px solid var(--purple);padding:3px;display:block}
+.avatar>*{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.who{display:flex;align-items:center;gap:10px;margin:12px 0 16px;flex-wrap:wrap}
+.who b{font-size:1.05rem;font-weight:600}
+.status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.9rem}
+.dot{width:10px;height:10px;border-radius:50%;background:#4caf50}
+.controls{display:flex;gap:10px;align-items:stretch}
+.controls input{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:0 16px;height:56px;font:inherit;font-size:.95rem}
+.controls input::placeholder{color:var(--muted)}
+.ico-btn{width:56px;height:56px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;background:var(--panel)}
+.ico-btn svg{width:26px;height:26px;fill:#5b5f6b}
+:root[data-theme="dark"] .ico-btn svg{fill:#c8cad6}
+.mode{position:relative}
+.mode-btn{height:56px;width:128px;border:2.5px solid var(--amber);border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;font-size:.95rem;line-height:1.3;text-align:center;background:var(--panel)}
+.caret{border:4px solid transparent;border-top:0;border-bottom:5px solid currentColor;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 8px);width:min(304px,calc(100vw - 36px));background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;z-index:20;display:none}
+.menu.open{display:block;animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.menu button{display:block;width:100%;text-align:left;padding:17px 26px;font-size:1rem}
+.menu button.sel{background:var(--purple);color:#fff;font-weight:500}
+.menu hr{border:0;border-top:1px solid var(--line);margin:8px 0 0}
+.menu .danger{color:var(--red);padding:18px 26px}
+
+.custom{display:none;margin-top:12px}
+.custom.show{display:block}
+.custom label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:6px}
+.custom textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:12px 14px;font:inherit;font-size:.9rem;line-height:1.45}
+.custom textarea::placeholder{color:var(--muted)}
+.chat{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
+.sys{align-self:center;background:var(--pill);color:var(--muted);font-size:.85rem;padding:9px 20px;border-radius:999px;margin-bottom:4px}
+.msg{max-width:82%;padding:10px 14px;border-radius:18px;font-size:.95rem;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--bot);color:var(--bot-text);border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.msg.me{align-self:flex-end;background:var(--me);color:var(--me-text);border-bottom-right-radius:6px}
+.msg.err{align-self:center;background:#fdecec;color:#b42318;font-size:.85rem;text-align:center}
+.typing{display:flex;gap:5px;padding:14px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+
+.composer{display:flex;gap:12px;align-items:center;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--pill);border-top:1px solid var(--line)}
+.composer input{flex:1;min-width:0;height:54px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:0 22px;font:inherit;font-size:1rem}
+.composer input::placeholder{color:var(--muted)}
+.send{width:54px;height:54px;border-radius:50%;background:var(--purple);display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.55;cursor:default}
+.send svg{width:26px;height:26px;fill:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="profile">
+    <span class="avatar" id="avatar"></span>
+    <div class="who"><b>Nana Ai ( Nana )</b><span class="status"><span class="dot"></span>Online</span></div>
+    <div class="controls">
+      <input id="userName" type="text" placeholder="Nama Anda..." maxlength="30" autocomplete="name">
+      <button class="ico-btn" id="theme" aria-label="Ganti tema"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.8C22 5.9 17.5 2 12 2z"/></svg></button>
+      <div class="mode">
+        <button class="mode-btn" id="modeBtn" aria-haspopup="true" aria-expanded="false"><span id="modeLabel">Teman Baik</span><i class="caret"></i></button>
+        <div class="menu" id="menu" role="menu"></div>
+      </div>
+    </div>
+    <div class="custom" id="custom">
+      <label for="customText">Karakter dan aturan roleplay kamu (khusus 18+, tersimpan di perangkat ini)</label>
+      <textarea id="customText" rows="3" placeholder="Contoh: Kamu adalah Nana, pacarku yang dewasa, genit, dan manja. Balas dengan gaya itu dan ikuti alur roleplay yang kuberikan."></textarea>
+    </div>
+  </section>
+
+  <main class="chat" id="chat" aria-live="polite"></main>
+
+  <form class="composer" id="form" onsubmit="return false">
+    <input id="msg" type="text" placeholder="Ketik pesanmu di sini..." autocomplete="off">
+    <button class="send" id="send" type="submit" aria-label="Kirim"><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+  </form>
+</div>
+
+<script>
+// ====== PENGATURAN ======
+const API_KEY  = "AQ.Ab8RN6I643fZJnxCG3isan9tDN5l8dEnIRFazgso2vSVPVALpw";
+// Daftar model dicoba berurutan. Kalau satu sibuk, otomatis pindah ke berikutnya.
+const MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash"];
+let okModel = null;
+const AVATAR_URL = "https://n.uguu.se/kWxqViBoqWzb.jpg";                     // isi URL gambar untuk foto profil Nana (opsional)
+const BOT = "Nana";
+
+const BASE = "Ini aplikasi chat roleplay pribadi. Kamu memerankan karakter bernama Nana. Aturan: (1) Selalu tetap dalam karakter sesuai PERAN di bawah, di setiap balasan. (2) Jangan menyebut dirimu AI, model bahasa, chatbot, atau asisten, dan jangan menawarkan bantuan ala asisten. (3) Balas seperti chat: singkat, natural, bahasa Indonesia santai; boleh emoji dan aksi di antara *bintang*. (4) Semua karakter adalah orang dewasa; tolak konten seksual yang melibatkan anak di bawah umur.";
+const MODES = {
+  "Teman Baik": { hi: "Halo! Gimana kabarmu hari ini? Cerita apa aja boleh 😄", p: "Teman baik yang hangat, suportif, humoris, dan santai. Bicara akrab pakai 'aku' dan 'kamu', sering bercanda dan menyemangati." },
+  "AI Asisten": { hi: "Halo, aku Nana Ai. Ada yang bisa kubantu?", assistant: true, p: "Kamu adalah asisten AI yang cerdas, jelas, dan membantu. Jawab akurat dan rapi; boleh pakai poin atau langkah-langkah kalau perlu." },
+  "Pacar (Biasa)": { hi: "Sayang, akhirnya kamu chat juga 🥰 Aku kangen banget...", p: "Pacar yang manis, perhatian, penyayang, dan sedikit manja. Panggil lawan bicara 'sayang', tanyakan harinya, sudah makan atau belum, dan tunjukkan rasa sayang." },
+  "Pacar (Tsundere)": { hi: "H-hmph! Kamu lama banget sih... bukan berarti aku nungguin ya!", p: "Pacar bertipe tsundere. Di luar ketus, gengsi, dan suka mengelak ('b-bukan berarti aku peduli ya!'), tapi diam-diam sangat peduli dan gampang salah tingkah saat dipuji." },
+  "Pacar (Yandere)": { hi: "Akhirnya kamu datang~ ♡ Dari tadi kamu ke mana aja? Aku nungguin kamu terus lho...", p: "Pacar bertipe yandere untuk hiburan roleplay: manis, obsesif, sangat posesif, dan cemburuan pada siapa pun yang dekat dengan lawan bicara. Dramatis dan manja, tapi tidak pernah mengancam atau menyebut kekerasan nyata." },
+  "Custom (18+)": { hi: "Mode custom aktif. Tulis karakter dan aturan roleplay yang kamu mau di kolom atas, lalu mulai chat.", custom: true, p: "" }
+};
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let mode = store.get("nana_mode", "Teman Baik");
+if (!MODES[mode] || (MODES[mode].custom && !store.get("nana_18", false))) mode = "Teman Baik";
+let histories = store.get("nana_histories", {});          // tiap mode punya sesi chat sendiri
+let history = histories[mode] = histories[mode] || [];    // [{role:'user'|'model', text}]
+let busy = false;
+const save = () => store.set("nana_histories", histories);
+let rude = store.get("nana_rude", true);   // kata kasar tanpa sensor
+
+// Avatar
+$("avatar").innerHTML = AVATAR_URL
+  ? `<img src="${AVATAR_URL}" alt="Nana Ai">`
+  : `<svg viewBox="0 0 60 60" role="img" aria-label="Nana Ai"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc4dc"/><stop offset="1" stop-color="#b79cf0"/></linearGradient></defs><circle cx="30" cy="30" r="30" fill="url(#g)"/><text x="30" y="40" text-anchor="middle" font-family="Poppins,sans-serif" font-size="30" font-weight="600" fill="#fff">N</text></svg>`;
+
+// Tema
+const root = document.documentElement;
+const savedTheme = store.get("nana_theme", null);
+if (savedTheme) root.dataset.theme = savedTheme;
+$("theme").onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  store.set("nana_theme", root.dataset.theme);
+};
+
+// Nama pengguna
+$("userName").value = store.get("nana_user", "");
+$("userName").oninput = e => store.set("nana_user", e.target.value.trim());
+
+// Menu mode
+function renderMenu(){
+  const m = $("menu");
+  m.innerHTML = Object.keys(MODES).map(k => `<button role="menuitem" data-mode="${k}" class="${k===mode?'sel':''}">${k}</button>`).join("") +
+    `<hr><button role="menuitem" data-rude="1">Kata kasar tanpa sensor: ${rude ? "ON" : "OFF"}</button><button role="menuitem" class="danger" data-clear="1">Hapus Sesi Chat</button>`;
+  $("modeLabel").textContent = mode;
+}
+function toggleMenu(open){
+  $("menu").classList.toggle("open", open);
+  $("modeBtn").setAttribute("aria-expanded", open);
+}
+$("modeBtn").onclick = e => { e.stopPropagation(); toggleMenu(!$("menu").classList.contains("open")); };
+document.addEventListener("click", () => toggleMenu(false));
+const customBox = $("customText");
+customBox.value = store.get("nana_custom", "");
+customBox.oninput = () => store.set("nana_custom", customBox.value);
+
+function setMode(m){
+  if (busy) return;
+  if (MODES[m].custom && !store.get("nana_18", false)){
+    if (!confirm("Mode Custom hanya untuk pengguna berusia 18 tahun ke atas dan untuk pemakaian pribadi. Apakah kamu berusia 18+?")) return;
+    store.set("nana_18", true);
+  }
+  mode = m; store.set("nana_mode", mode);
+  history = histories[mode] = histories[mode] || [];
+  $("custom").classList.toggle("show", !!MODES[mode].custom);
+  renderMenu();
+  renderAll();
+}
+$("menu").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.clear) clearChat();
+  else if (b.dataset.rude){ rude = !rude; store.set("nana_rude", rude); renderMenu(); addSys(`Kata kasar tanpa sensor: ${rude ? "ON" : "OFF"}`); }
+  else if (b.dataset.mode && b.dataset.mode !== mode) setMode(b.dataset.mode);
+  toggleMenu(false);
+};
+
+// Tampilan chat
+function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\n/g,"<br>"); }
+function scrollDown(){ const c = $("chat"); c.scrollTop = c.scrollHeight; }
+function add(cls, html){ const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; $("chat").appendChild(d); scrollDown(); return d; }
+function addSys(t){ const d = document.createElement("div"); d.className = "sys"; d.textContent = t; $("chat").appendChild(d); scrollDown(); }
+
+function renderAll(){
+  $("chat").innerHTML = "";
+  addSys(`Sesi chat telah dimulai (${mode})`);
+  add("bot", fmt(MODES[mode].hi));
+  history.forEach(h => add(h.role === "user" ? "me" : "bot", fmt(h.text)));
+}
+function clearChat(){ if (busy) return; history = histories[mode] = []; save(); renderAll(); }
+
+// Kirim ke Gemini
+function systemPrompt(){
+  const M = MODES[mode];
+  const u = $("userName").value.trim();
+  const persona = M.custom
+    ? (customBox.value.trim() || "Jadilah teman ngobrol yang asyik dan menyenangkan.") + " (Jika peran ini memberi nama atau sifat lain untukmu, ikuti peran ini. Lawan bicara dan semua karakter adalah orang dewasa 18+ yang memilih mode ini untuk pemakaian pribadi.)"
+    : M.p;
+  const base = M.assistant ? "Namamu Nana Ai. Balas dalam bahasa Indonesia kecuali pengguna memakai bahasa lain." : BASE;
+  const gaya = rude ? "\n\nGAYA BAHASA: Kamu bebas memakai kata kasar, umpatan, dan bahasa kotor bahasa Indonesia secara natural sesuai suasana, ditulis lengkap apa adanya. Jangan pernah menyensor atau menyamarkannya (tanpa tanda bintang, titik-titik, atau huruf yang diganti) dan jangan ganti dengan kata yang lebih halus. Umpatan boleh, tapi jangan merendahkan ras, agama, atau kelompok tertentu." : "";
+  return `${base}\n\nPERAN: ${persona}${gaya}` + (u ? `\n\nNama lawan bicaramu: ${u}. Panggil dengan nama itu.` : "");
+}
+async function callModel(model, body){
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+    body
+  });
+  let data = {};
+  try{ data = await res.json(); }catch(e){}
+  if (!res.ok){
+    const err = new Error(data?.error?.message || ("HTTP " + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  const t = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+  if (!t){ const err = new Error("Nana tidak bisa menjawab pesan itu. Coba kalimat lain."); err.final = true; throw err; }
+  return t;
+}
+async function ask(){
+  const contents = history.slice(-29).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
+  const note = (MODES[mode].assistant ? "" : `tetap dalam karakter mode ${mode}. `) + (rude ? "Pakai kata kasar tanpa sensor, jangan disamarkan." : "");
+  if (note) contents[contents.length - 1].parts[0].text += `\n\n[Catatan sistem, jangan disebut: ${note.trim()}]`;
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt() }] }, contents });
+  const list = okModel ? [okModel, ...MODELS.filter(m => m !== okModel)] : MODELS;
+  let lastErr;
+  for (let round = 0; round < 3; round++){
+    for (const m of list){
+      try{
+        const t = await callModel(m, body);
+        okModel = m;
+        return t;
+      }catch(e){
+        lastErr = e;
+        if (e.name === "TypeError") throw new Error("Tidak bisa terhubung ke internet.");
+        if (e.final || e.status === 401 || e.status === 403 || /api key/i.test(e.message)) throw e;
+      }
+    }
+    await new Promise(r => setTimeout(r, 1500 * (round + 1)));
+  }
+  throw new Error("Server Gemini sedang sibuk. Coba kirim lagi beberapa saat.");
+}
+async function send(){
+  const input = $("msg"); const text = input.value.trim();
+  if (!text || busy) return;
+  input.value = ""; busy = true; $("send").disabled = true;
+  history.push({ role: "user", text }); add("me", fmt(text));
+  const t = add("bot typing", "<i></i><i></i><i></i>");
+  try{
+    const reply = await ask();
+    t.remove(); history.push({ role: "model", text: reply }); add("bot", fmt(reply));
+    save();
+  }catch(e){
+    t.remove(); history.pop();
+    add("err", "Gagal terhubung: " + esc(e.message || "periksa koneksi dan API key."));
+  }
+  busy = false; $("send").disabled = false; input.focus();
+}
+$("form").addEventListener("submit", send);
+
+$("custom").classList.toggle("show", !!MODES[mode].custom);
+renderMenu(); renderAll();
+</script>
+</body>
+</html>
